@@ -101,7 +101,9 @@ box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 2px 8px rgba(255,255,255
 .ty{font:700 .74em var(--sans);color:#000}
 .tx{background:var(--c2);border:.12em solid #14100a;padding:.4em .5em;font-size:.85em;line-height:1.25;color:#111}
 .st{display:flex;justify-content:flex-end;gap:.9em;font-weight:700;font-size:.82em;color:#000}
-@media(pointer:coarse),(max-width:700px){#dwrap{height:auto}#deck{position:relative;height:auto;min-height:100vh;min-height:100svh;overflow:visible}}
+@media(pointer:coarse),(max-width:700px){#dwrap{height:auto}#deck{position:relative;height:auto;min-height:0;overflow:visible}.hand{display:none}.hand.on{display:flex}.pile{cursor:pointer;-webkit-tap-highlight-color:transparent}.pile:not(.used){animation:pp 1.8s ease-in-out infinite}}
+@keyframes pp{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@media(prefers-reduced-motion:reduce){.pile{animation:none!important}}
 @media(max-width:700px){#deck{--w:clamp(70px,min(28vw,16vh),130px);padding:36px 5vw 24px}.hand{gap:6px}}
 /* STACK */
 .mq{overflow:hidden;padding:38px 0;border-bottom:1px solid var(--line);margin:0 -5vw}
@@ -196,6 +198,33 @@ footer a:hover{opacity:.55}
 .fbar{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:18px}
 @media(max-width:600px){.proj{grid-template-columns:40px 1fr}.proj .mono:last-child{display:none}.row{grid-template-columns:1fr;gap:10px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:700px){
+section{padding:64px 5vw}
+#hero{min-height:0;padding:56px 0 110px}
+#card{margin-top:0}
+#deck{padding:24px 5vw 16px}
+.stage{gap:14px}
+.tip{margin:4px 0 0}
+#stack{padding-bottom:96px}
+.mq{padding:18px 0}
+#works .head,#solo .head{padding-bottom:14px}
+.feature{padding:28px 0 8px}
+.feature h3{margin:12px 0 22px}
+.f2 h3{margin:0 0 22px}
+.feature.f2{margin-top:56px}
+.cols{gap:22px}
+.lk{margin-top:28px;padding:18px 32px}
+.gallery{margin:28px auto 0}
+.gnav{margin-top:16px}
+#solo{padding-top:104px}
+.smq{top:104px}
+.slead{margin:22px 0 36px}
+.sp{margin:0 0 36px}
+.sp figcaption{margin-top:10px}
+footer{padding:64px 5vw 28px}
+.clist{margin:28px 0 44px}
+.cr{padding:14px 0}
+}
 </style>
 </head>
 <body>
@@ -369,7 +398,7 @@ footer a:hover{opacity:.55}
   var deck=document.getElementById("deck"), hand=document.getElementById("hand"), pile=document.getElementById("pile"), tip=document.getElementById("tip");
   var ph=""; for(var k=0;k<9;k++){ ph+='<div class="pl" style="transform:translate('+(-k*0.8)+'px,'+(-k*1.2)+'px)"></div>'; } pile.innerHTML=ph;
   var cards=[], dealt=false, shown=0;
-  function setTip(){ tip.textContent = !dealt ? "" : (shown===5 ? "All 5 revealed" : (mob?"Tap":"Click")+" a card to flip \u00b7 "+shown+"/5 revealed"); deck.classList.toggle("dealt",dealt); }
+  function setTip(){ tip.textContent = !dealt ? (mob&&!dealing?"Touch the deck to deal the cards":"") : (shown===5 ? "All 5 revealed" : (mob?"Tap":"Click")+" a card to flip \u00b7 "+shown+"/5 revealed"); deck.classList.toggle("dealt",dealt); }
   Q.forEach(function(q,i){
     var b=document.createElement("button"); b.className="yc"; b.setAttribute("aria-label","Card "+(i+1)+" of 5, click to reveal");
     b.style.cssText="--c:"+q[6]+";--c2:"+q[7]+";--cd:"+q[8]+";--nc:"+q[9];
@@ -388,7 +417,7 @@ footer a:hover{opacity:.55}
     b.addEventListener("pointerleave",function(){ if(dealt&&!c.on) gsap.to(c.inner,{y:0,duration:.25}); });
   });
   [].forEach.call(document.querySelectorAll(".pl,.bk"),function(e){ e.style.backgroundImage='url("'+CB+'")'; });
-  if(reduce){ dealt=true; cards.forEach(function(c){c.el.style.visibility="visible";}); }
+  if(reduce){ dealt=true; hand.classList.add("on"); cards.forEach(function(c){c.el.style.visibility="visible";}); }
   setTip();
 
   var rfT=null;
@@ -494,7 +523,7 @@ footer a:hover{opacity:.55}
 
 
   /* deal the deck on scroll */
-  var locked=false, aligning=false, lockY=0, lockSafety=null;
+  var locked=false, aligning=false, lockY=0, lockSafety=null, dealing=false;
   function noScroll(e){ if(e.cancelable) e.preventDefault(); }
   function noKeys(e){ if([32,33,34,35,36,38,40].indexOf(e.keyCode)>-1) e.preventDefault(); }
   function holdPos(){ if(locked&&!aligning&&Math.abs(window.scrollY-lockY)>1) window.scrollTo(0,lockY); }
@@ -515,7 +544,7 @@ footer a:hover{opacity:.55}
     setTip();
   }
   var tlVars={defaults:{ease:"power2.out"}};
-  if(mob){ tlVars.paused=true; tlVars.onComplete=function(){ dealt=true; unlockScroll(); setTip(); }; }
+  if(mob){ tlVars.paused=true; tlVars.onComplete=function(){ dealt=true; unlockScroll(); setTip(); reqRefresh(); }; }
   else { tlVars.scrollTrigger={trigger:"#dwrap",start:"top top",end:"bottom bottom",scrub:.5,invalidateOnRefresh:true,
     onUpdate:function(self){ var d=self.progress>.84; if(d!==dealt){ dealt=d; setTip(); } }}; }
   var dtl=gsap.timeline(tlVars);
@@ -530,15 +559,14 @@ footer a:hover{opacity:.55}
   });
   dtl.to({},{duration:mob?.1:.7});
   if(mob){
-    var deckEl=document.getElementById("deck");
-    ScrollTrigger.create({trigger:"#deck",start:"top 60%",end:"bottom top",once:true,onEnter:function(){
-      if(performance.now()<1500){ dtl.progress(1); dealt=true; setTip(); return; }
-      var y0=window.scrollY, y1=Math.round(deckEl.getBoundingClientRect().top+y0), o={y:y0};
-      lockY=y1; aligning=true; lockScroll();
-      lockSafety=setTimeout(function(){ unlockScroll(); dealt=true; dtl.progress(1); setTip(); },9000);
-      gsap.to(o,{y:y1,duration:.5,ease:"power2.out",onUpdate:function(){ window.scrollTo(0,o.y); },
-        onComplete:function(){ aligning=false; window.scrollTo(0,y1); dtl.play(); }});
-    }});
+    var tapDeal=function(){
+      if(dealing||dealt) return;
+      dealing=true; pile.classList.add("used"); hand.classList.add("on"); setTip();
+      dtl.invalidate(); dtl.play();
+    };
+    pile.setAttribute("role","button"); pile.setAttribute("tabindex","0"); pile.setAttribute("aria-label","Touch the deck to deal the cards");
+    pile.addEventListener("click",tapDeal);
+    pile.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); tapDeal(); } });
   }
 
   gsap.utils.toArray(".head").forEach(function(el){
