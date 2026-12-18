@@ -81,7 +81,7 @@ box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 2px 8px rgba(255,255,255
 .pl{position:absolute;inset:0;border-radius:.5em;overflow:hidden;box-shadow:0 0 0 1px #333}
 .pl,.bk{background-color:#3a1c08;background-size:100% 100%;background-position:center;background-repeat:no-repeat;border:1px solid #c9772b;box-sizing:border-box}
 .hand{position:relative;z-index:2;display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(8px,2vw,26px);max-width:1100px}
-.tip{text-align:center;margin:8px 0 0}
+.tip{text-align:center;margin:8px 0 0;min-height:1.4em}
 .yc{width:var(--w);aspect-ratio:59/86;font-size:calc(var(--w)/16);perspective:900px;position:relative;background:none;border:0;padding:0;visibility:hidden;color:#000;font-family:var(--sans);text-align:left;cursor:default}
 #deck.dealt .yc{cursor:pointer}
 .yc:focus-visible{outline:2px solid #fff;outline-offset:6px;border-radius:.6em}
@@ -369,7 +369,7 @@ footer a:hover{opacity:.55}
   var deck=document.getElementById("deck"), hand=document.getElementById("hand"), pile=document.getElementById("pile"), tip=document.getElementById("tip");
   var ph=""; for(var k=0;k<9;k++){ ph+='<div class="pl" style="transform:translate('+(-k*0.8)+'px,'+(-k*1.2)+'px)"></div>'; } pile.innerHTML=ph;
   var cards=[], dealt=false, shown=0;
-  function setTip(){ tip.textContent = !dealt ? (locked ? "Dealing the cards\u2026" : "Scroll to deal the cards") : (shown===5 ? "All 5 revealed" : (mob?"Tap":"Click")+" a card to flip \u00b7 "+shown+"/5 revealed"); deck.classList.toggle("dealt",dealt); }
+  function setTip(){ tip.textContent = !dealt ? "" : (shown===5 ? "All 5 revealed" : (mob?"Tap":"Click")+" a card to flip \u00b7 "+shown+"/5 revealed"); deck.classList.toggle("dealt",dealt); }
   Q.forEach(function(q,i){
     var b=document.createElement("button"); b.className="yc"; b.setAttribute("aria-label","Card "+(i+1)+" of 5, click to reveal");
     b.style.cssText="--c:"+q[6]+";--c2:"+q[7]+";--cd:"+q[8]+";--nc:"+q[9];
@@ -531,7 +531,7 @@ footer a:hover{opacity:.55}
   dtl.to({},{duration:mob?.1:.7});
   if(mob){
     var deckEl=document.getElementById("deck");
-    ScrollTrigger.create({trigger:"#deck",start:"top 45%",end:"bottom top",once:true,onEnter:function(){
+    ScrollTrigger.create({trigger:"#deck",start:"top 60%",end:"bottom top",once:true,onEnter:function(){
       if(performance.now()<1500){ dtl.progress(1); dealt=true; setTip(); return; }
       var y0=window.scrollY, y1=Math.round(deckEl.getBoundingClientRect().top+y0), o={y:y0};
       lockY=y1; aligning=true; lockScroll();
@@ -542,17 +542,18 @@ footer a:hover{opacity:.55}
   }
 
   gsap.utils.toArray(".head").forEach(function(el){
-    gsap.from(el,{opacity:0,y:20,duration:.8,ease:"power3.out",scrollTrigger:{trigger:el,start:"top 95%"}});
+    reveal(el,{opacity:0,y:20,duration:.8,ease:"power3.out"},el,"top 95%");
   });
-  gsap.from(".mq",{opacity:0,y:40,duration:1,stagger:.15,ease:"power3.out",scrollTrigger:{trigger:"#stack .head",start:"top 90%"}});
+  reveal(".mq",{opacity:0,y:40,duration:1,stagger:.15,ease:"power3.out"},document.querySelector("#stack .head"),"top 90%");
 
   /* projects: rising wave + wavy type */
   var tide=document.querySelector(".tide");
   gsap.set(tide,{yPercent:100,y:280});
-  var wsec=document.getElementById("works"), tideLast=null;
+  var wsec=document.getElementById("works"), tideLast=null, tideT={q:0};
+  if(mob){ onView(wsec,function(){ gsap.to(tideT,{q:1,duration:1.8,ease:"power2.inOut"}); },0); }
   gsap.ticker.add(function(){
     var S=wsec.getBoundingClientRect().top, vh=window.innerHeight;
-    var p=Math.min(1,Math.max(0,(vh-S)/(vh*.75))), q=Math.min(1,p*1.25);
+    var p=Math.min(1,Math.max(0,(vh-S)/(vh*.75))), q=mob?tideT.q:Math.min(1,p*1.25);
     var v=q<=0?"hidden":Math.round((vh+120-S)*(1-q));
     if(v===tideLast) return; tideLast=v;
     if(q<=0) gsap.set(tide,{yPercent:100,y:280}); else gsap.set(tide,{yPercent:0,y:v});
@@ -575,14 +576,19 @@ footer a:hover{opacity:.55}
     split(el);
     gsap.fromTo(el.querySelectorAll(".ch"),{yPercent:9},{yPercent:-9,duration:.85,ease:"sine.inOut",repeat:-1,yoyo:true,stagger:.07});
   });
-  gsap.utils.toArray(".feature").forEach(function(f){ gsap.from(f.querySelectorAll(".fx h3,.cols > *,.lk"),{y:50,opacity:0,duration:1,stagger:.1,ease:"power3.out",scrollTrigger:{trigger:f,start:"top 88%"}}); });
-  gsap.utils.toArray(".gview").forEach(function(v){ gsap.from(v,{y:60,opacity:0,duration:1,ease:"power3.out",scrollTrigger:{trigger:v,start:"top 92%"}}); });
+  gsap.utils.toArray(".feature").forEach(function(f){ reveal(f.querySelectorAll(".fx h3,.cols > *,.lk"),{y:50,opacity:0,duration:1,stagger:.1,ease:"power3.out"},f.querySelector(".fx"),"top 88%"); });
+  gsap.utils.toArray(".gview").forEach(function(v){ reveal(v,{y:60,opacity:0,duration:1,ease:"power3.out"},v,"top 92%"); });
 
   /* solo projects */
-  function onView(el,fn){
+  function onView(el,fn,th){
     if(!("IntersectionObserver" in window)){ fn(); return; }
-    var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ io.disconnect(); fn(); } }); },{threshold:.1,rootMargin:"0px 0px -5% 0px"});
+    var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ io.disconnect(); fn(); } }); },{threshold:th===undefined?.1:th,rootMargin:"0px 0px -5% 0px"});
     io.observe(el);
+  }
+  function reveal(targets,vars,el,start){
+    var v={}, k;
+    if(mob){ v.paused=true; for(k in vars) v[k]=vars[k]; var tw=gsap.from(targets,v); onView(el,function(){ tw.play(); }); }
+    else { v.scrollTrigger={trigger:el,start:start}; for(k in vars) v[k]=vars[k]; gsap.from(targets,v); }
   }
   var sh2=document.querySelector("#solo .head h2"); split(sh2);
   var chs=sh2.querySelectorAll(".ch");
@@ -616,7 +622,7 @@ footer a:hover{opacity:.55}
   gsap.utils.toArray(".proj").forEach(function(el){
     gsap.from(el,{y:30,opacity:0,duration:.8,ease:"power3.out",scrollTrigger:{trigger:el,start:"top 92%"}});
   });
-  gsap.from("footer > *",{y:40,opacity:0,duration:1,stagger:.12,ease:"power3.out",scrollTrigger:{trigger:"footer",start:"top 92%"}});
+  reveal("footer > *",{y:40,opacity:0,duration:1,stagger:.12,ease:"power3.out"},document.querySelector("footer"),"top 92%");
 })();
 </script>
 </body>
