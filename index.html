@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>James Andrei De Jesus — Full-Stack Developer</title>
-<meta name="description" content="Portfolio of James Andrei De Jesus, a full-stack developer from Bulacan, Philippines. Professional projects, solo projects, and tech stack.">
+<meta name="description" content="Portfolio of James Andrei De Jesus, a full-stack developer from Bulacan, Philippines. Professional projects, solo projects, and technologies I work with.">
 <meta name="theme-color" content="#000000">
 <meta property="og:title" content="James Andrei De Jesus — Full-Stack Developer">
 <meta property="og:description" content="Portfolio of James Andrei De Jesus, full-stack developer from Bulacan, Philippines.">
@@ -260,7 +260,7 @@ footer{padding:64px 5vw 28px}
 </div>
 
 <section id="stack">
-  <div class="head"><h2>Tech stacks I use!</h2></div>
+  <div class="head"><h2>Technologies I work with!</h2></div>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
     <symbol id="js" viewBox="0 0 48 48"><rect x="5" y="5" width="38" height="38" rx="4" fill="#F7DF1E" stroke="none"/><text x="24" y="34" font-size="19" fill="#000" font-family="Inter Tight,sans-serif" font-weight="700" text-anchor="middle" stroke="none">JS</text></symbol>
     <symbol id="ts" viewBox="0 0 48 48"><rect x="5" y="5" width="38" height="38" rx="4" fill="#3178C6" stroke="none"/><text x="24" y="34" font-size="19" fill="#fff" font-family="Inter Tight,sans-serif" font-weight="700" text-anchor="middle" stroke="none">TS</text></symbol>
@@ -443,8 +443,14 @@ footer{padding:64px 5vw 28px}
     };
     g.querySelector(".gprev").addEventListener("click",function(){ o.show(o.gi-1,-1); });
     g.querySelector(".gnext").addEventListener("click",function(){ o.show(o.gi+1,1); });
-    gv.addEventListener("touchstart",function(e){ sx=e.touches[0].clientX; },{passive:true});
-    gv.addEventListener("touchend",function(e){ if(sx===null) return; var dx=e.changedTouches[0].clientX-sx; sx=null; if(Math.abs(dx)>40) o.show(o.gi+(dx<0?1:-1),dx<0?1:-1); });
+    gv.addEventListener("touchstart",function(e){ o.t={x:e.touches[0].clientX,y:e.touches[0].clientY,sc:window.scrollY}; },{passive:true});
+    gv.addEventListener("touchcancel",function(){ o.t=null; },{passive:true});
+    gv.addEventListener("touchend",function(e){
+      var t=o.t; o.t=null; if(!t) return;
+      var dx=e.changedTouches[0].clientX-t.x, dy=e.changedTouches[0].clientY-t.y;
+      if(Math.abs(window.scrollY-t.sc)>8) return;
+      if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*2) o.show(o.gi+(dx<0?1:-1),dx<0?1:-1);
+    });
     gs.forEach(function(sl){ var im=sl.querySelector("img"); if(im){ if(im.complete) o.fit(true); else im.addEventListener("load",o.fit); } });
     window.addEventListener("resize",o.fit);
     o.fit(true);
